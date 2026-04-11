@@ -76,17 +76,11 @@ if roaming.isRoaming == true {
 }
 ```
 
-## Using Existing Coordinates
+## Fair Use
 
-```swift
-// When your app already has coordinates from another source
-// Pass the accuracy that reflects how you obtained the coordinates
-let result = try await client.reverseGeocode(
-    latitude: -33.87,
-    longitude: 151.21,
-    accuracy: .fine  // or .coarse if from network/cell
-)
-```
+This library uses `api.bigdatacloud.net` — a **free endpoint with no API key**, intended for client-side apps resolving the **current user's own device location**.
+
+If you already have coordinates and need to geocode them (e.g. on a server or in batch), use the [BigDataCloud server SDK](https://www.bigdatacloud.com/docs/sdks) with your API key instead. Routing pre-known coordinates through the free endpoint circumvents the usage tracking that sustains the free tier for everyone.
 
 ## SwiftUI Example
 

@@ -92,15 +92,9 @@ struct RoamingView: View {
     }
 }
 
-// MARK: - Example 3: Using existing coordinates
-
-func geocodeKnownLocation() async throws {
-    let client = BigDataCloudClient(localityLanguage: "en")
-    // Pass the accuracy that reflects how you obtained the coordinates
-    let result = try await client.reverseGeocode(
-        latitude: -33.8688,
-        longitude: 151.2093,
-        accuracy: .fine  // set to .coarse if from network/cell, not GPS
-    )
-    print("\(result.response.city), \(result.response.countryName) (\(result.accuracy))")
-}
+// MARK: - Fair use note
+//
+// This library is for resolving the current user's own device location.
+// If you already have coordinates and need to geocode them,
+// use the BigDataCloud server SDK (api-bdc.net) with your API key:
+// https://www.bigdatacloud.com/docs/sdks

@@ -73,31 +73,15 @@ public final class BigDataCloudClient {
         }
     }
 
-    /// Resolves specific coordinates to a place name.
-    ///
-    /// Use this when your app already has coordinates from another source.
-    /// For automatic location detection, use ``reverseGeocode()`` instead.
-    ///
-    /// Pass the `accuracy` that matches how the coordinates were obtained,
-    /// so callers can correctly label the result to users.
-    ///
-    /// - Parameters:
-    ///   - latitude: Latitude in decimal degrees.
-    ///   - longitude: Longitude in decimal degrees.
-    ///   - accuracy: How the coordinates were obtained. Defaults to ``AccuracyLevel/fine``.
-    /// - Returns: A ``GeocodeResult`` with the provided accuracy level.
-    public func reverseGeocode(
-        latitude: Double,
-        longitude: Double,
-        accuracy: AccuracyLevel = .fine
-    ) async throws -> GeocodeResult {
-        let response = try await api.reverseGeocode(
-            latitude: latitude,
-            longitude: longitude,
-            localityLanguage: localityLanguage
-        )
-        return GeocodeResult(response: response, accuracy: accuracy)
-    }
+    // MARK: - Fair use note
+    //
+    // This library uses api.bigdatacloud.net — a free, no-key endpoint intended
+    // for client-side use only (resolving the current user's own device location).
+    //
+    // If you already have coordinates and need to geocode them server-side,
+    // use the BigDataCloud server SDK (api-bdc.net) with your API key instead.
+    // Routing pre-known coordinates through the free client endpoint circumvents
+    // the usage tracking that sustains the free tier for everyone.
 
     // MARK: - Roaming Detection
 
