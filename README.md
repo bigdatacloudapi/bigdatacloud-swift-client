@@ -80,8 +80,12 @@ if roaming.isRoaming == true {
 
 ```swift
 // When your app already has coordinates from another source
-let result = try await client.reverseGeocode(latitude: -33.87, longitude: 151.21)
-// result.accuracy is always .fine when coordinates are provided directly
+// Pass the accuracy that reflects how you obtained the coordinates
+let result = try await client.reverseGeocode(
+    latitude: -33.87,
+    longitude: 151.21,
+    accuracy: .fine  // or .coarse if from network/cell
+)
 ```
 
 ## SwiftUI Example

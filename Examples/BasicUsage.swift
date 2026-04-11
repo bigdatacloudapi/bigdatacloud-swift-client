@@ -96,8 +96,11 @@ struct RoamingView: View {
 
 func geocodeKnownLocation() async throws {
     let client = BigDataCloudClient(localityLanguage: "en")
-    // Use this when you already have coordinates from another source
-    let result = try await client.reverseGeocode(latitude: -33.8688, longitude: 151.2093)
-    print("\(result.response.city), \(result.response.countryName)")
-    // result.accuracy is always .fine when coordinates are provided directly
+    // Pass the accuracy that reflects how you obtained the coordinates
+    let result = try await client.reverseGeocode(
+        latitude: -33.8688,
+        longitude: 151.2093,
+        accuracy: .fine  // set to .coarse if from network/cell, not GPS
+    )
+    print("\(result.response.city), \(result.response.countryName) (\(result.accuracy))")
 }
