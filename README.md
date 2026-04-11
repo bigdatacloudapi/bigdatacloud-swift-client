@@ -76,11 +76,18 @@ if roaming.isRoaming == true {
 }
 ```
 
-## Fair Use
+## Fair Use Policy
 
-This library uses `api.bigdatacloud.net` — a **free endpoint with no API key**, intended for client-side apps resolving the **current user's own device location**.
+This library uses `api.bigdatacloud.net`, governed by BigDataCloud's [Free Client-Side API Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
 
-If you already have coordinates and need to geocode them (e.g. on a server or in batch), use the [BigDataCloud server SDK](https://www.bigdatacloud.com/docs/sdks) with your API key instead. Routing pre-known coordinates through the free endpoint circumvents the usage tracking that sustains the free tier for everyone.
+**Key rules:**
+- **Client-side only.** Requests must originate from the device whose location is being resolved.
+- **Real-time coordinates only.** Only the current, live location of the calling device is permitted. Pre-stored, cached, or externally-sourced coordinates are **not allowed**.
+- **User consent required.** Coordinates must be obtained via platform geolocation APIs (GPS/WiFi) with the user's permission.
+
+Violations result in a **402 error and IP ban**.
+
+If your use case doesn't fit — for example you already have coordinates from another source — use the [server-side reverse geocoding API](https://www.bigdatacloud.com/docs/sdks) instead. It includes 50,000 free queries per month with an API key.
 
 ## SwiftUI Example
 
