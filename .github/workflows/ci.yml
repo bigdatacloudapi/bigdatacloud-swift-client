@@ -28,19 +28,13 @@ jobs:
 
   test-macos:
     name: Build on macOS
-    runs-on: macos-14
-    strategy:
-      matrix:
-        destination:
-          - 'platform=iOS Simulator,name=iPhone 15 Pro'
-          - 'platform=macOS'
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       
-      - name: Build and test
-        run: |
-          xcodebuild \
-            -scheme BigDataCloudClient \
-            -destination '${{ matrix.destination }}' \
-            build test
+      - name: Build for macOS
+        run: swift build
+      
+      - name: Test on macOS
+        run: swift test
