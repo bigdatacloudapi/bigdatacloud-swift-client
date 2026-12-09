@@ -205,6 +205,7 @@ final class BigDataCloudTests: XCTestCase {
     
     // MARK: - Error Mapping Tests
     
+    #if !os(Linux)
     func testAPIClient402ErrorMapping() async throws {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol402.self]
@@ -248,6 +249,7 @@ final class BigDataCloudTests: XCTestCase {
             XCTFail("Unexpected error: \(error)")
         }
     }
+    #endif
     
     // MARK: - Integration Tests (Mock)
     
@@ -280,6 +282,7 @@ final class BigDataCloudTests: XCTestCase {
 
 // MARK: - Mock URLProtocols
 
+#if !os(Linux)
 class MockURLProtocol402: URLProtocol {
     override class func canInit(with request: URLRequest) -> Bool {
         return true
@@ -330,3 +333,4 @@ class MockURLProtocol400: URLProtocol {
     
     override func stopLoading() {}
 }
+#endif
