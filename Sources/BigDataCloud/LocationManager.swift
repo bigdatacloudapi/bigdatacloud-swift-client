@@ -65,6 +65,8 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
         timeoutTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(Self.requestTimeout * 1_000_000_000))
             guard let self = self, self.activeRequestId == requestId, self.isRequesting else { return }
+            // Cancel the pending CLLocationManager request to prevent late callbacks
+            self.manager.stopUpdatingLocation()
             self.resumeCurrent(with: nil)
         }
         
@@ -73,6 +75,11 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     
     private func resumeCurrent(with location: CLLocation?) {
         guard isRequesting else { return }
+        
+        // Cancel any pending CLLocationManager request to prevent stale callbacks
+        // from resuming the next queued request. This is safe to call even if
+        // the request already completed.
+        manager.stopUpdatingLocation()
         
         // Validate location age
         let validLocation: CLLocation?
@@ -93,11 +100,15 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     }
 
     // MARK: - CLLocationManagerDelegate
+    
+    // Note: Delegate callbacks check only isRequesting (not activeRequestId) because
+    // CoreLocation cannot tag callbacks. We rely on stopUpdatingLocation() in
+    // resumeCurrent to cancel the request and prevent late callbacks from reaching
+    // the next queued request. The activeRequestId guard only covers the timeout task.
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         Task { @MainActor [weak self] in
             guard let self = self, self.isRequesting else { return }
-            // Check if we still have an active request (not superseded or timed out)
             self.resumeCurrent(with: locations.last)
         }
     }
@@ -105,7 +116,6 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor [weak self] in
             guard let self = self, self.isRequesting else { return }
-            // Check if we still have an active request (not superseded or timed out)
             self.resumeCurrent(with: nil)
         }
     }

@@ -245,7 +245,6 @@ final class BigDataCloudTests: XCTestCase {
         }
     }
     
-    #if !os(Linux)
     func testAPIClientIntegrationWith402() async throws {
         let transport: APIClient.Transport = { request in
             let response = HTTPURLResponse(
@@ -304,7 +303,6 @@ final class BigDataCloudTests: XCTestCase {
             XCTFail("Unexpected error: \(error)")
         }
     }
-    #endif
     
     // MARK: - Integration Tests (Mock)
     
