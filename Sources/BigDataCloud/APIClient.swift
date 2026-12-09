@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Internal HTTP client for BigDataCloud free endpoints.
 /// Uses `api.bigdatacloud.net` — no API key required.
