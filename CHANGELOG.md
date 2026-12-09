@@ -22,7 +22,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Location manager**: 
   - Serialize concurrent location requests (no overlapping CLLocationManager calls)
   - Request fresh fix with maximumAge 0 (platform equivalent)
-- **Cross-platform**: CoreLocation code behind `#if canImport(CoreLocation)` for Linux compatibility
+- **Cross-platform**: 
+  - CoreLocation code behind `#if canImport(CoreLocation)` for Linux compatibility
+  - Import `FoundationNetworking` on Linux for URLSession support
+  - Use callback-based URLSession API on Linux (async/await on Apple platforms)
 
 ### Removed
 - Removed all roaming functionality (`amIRoaming()`, `RoamingResponse`) — not in scope for this library
@@ -30,13 +33,14 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Comprehensive XCTest suite with fixtures for Adelaide, ocean points, IP geolocation, and error cases
-- CI workflow (GitHub Actions) with Linux tests and macOS builds for iOS/macOS
+- CI workflow (GitHub Actions) with Linux tests and macOS build/test
 - Tag-triggered release workflow
 - Swift Package Index configuration (`.spi.yml`)
 - Example SwiftUI integration with lookup source badge
+- **Privacy section** in README with approved wording about request logging and anonymity
 
 ### Changed
-- Updated README with correct API fields, error handling including 402, and fair use policy
+- Updated README with correct API fields, error handling including 402, fair use policy, and privacy section
 - Updated install line to `from: "1.0.1"`
 - Clarified fair use policy wording: client-side only, real-time coordinates only, fresh fix required
 
