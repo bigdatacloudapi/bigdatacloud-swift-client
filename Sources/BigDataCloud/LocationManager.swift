@@ -86,28 +86,27 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     // MARK: - CLLocationManagerDelegate
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        let requestId = self.currentRequestId
-        Task { @MainActor in
-            self.resumeCurrent(with: locations.last, requestId: requestId)
+        Task { @MainActor [weak self] in
+            guard let self = self else { return }
+            self.resumeCurrent(with: locations.last, requestId: self.currentRequestId)
         }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        let requestId = self.currentRequestId
-        Task { @MainActor in
-            self.resumeCurrent(with: nil, requestId: requestId)
+        Task { @MainActor [weak self] in
+            guard let self = self else { return }
+            self.resumeCurrent(with: nil, requestId: self.currentRequestId)
         }
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        Task { @MainActor in
-            guard isRequesting else { return }
+        Task { @MainActor [weak self] in
+            guard let self = self, self.isRequesting else { return }
             switch manager.authorizationStatus {
             case .authorizedWhenInUse, .authorizedAlways:
                 manager.requestLocation()
             case .denied, .restricted:
-                let requestId = self.currentRequestId
-                self.resumeCurrent(with: nil, requestId: requestId)
+                self.resumeCurrent(with: nil, requestId: self.currentRequestId)
             default:
                 break
             }
