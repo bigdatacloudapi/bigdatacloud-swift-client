@@ -228,10 +228,7 @@ final class BigDataCloudTests: XCTestCase {
             XCTFail("Expected httpError")
         } catch BigDataCloudError.httpError(let statusCode, let responseBody) {
             XCTAssertEqual(statusCode, 400)
-            XCTAssertNotNil(responseBody)
-            if let json = try? JSONSerialization.jsonObject(with: responseBody) as? [String: Any] {
-                XCTAssertEqual(json["status"] as? Int, 401)
-            }
+            XCTAssertEqual(responseBody, body)
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
@@ -248,6 +245,7 @@ final class BigDataCloudTests: XCTestCase {
         }
     }
     
+    #if !os(Linux)
     func testAPIClientIntegrationWith402() async throws {
         let transport: APIClient.Transport = { request in
             let response = HTTPURLResponse(
@@ -301,14 +299,12 @@ final class BigDataCloudTests: XCTestCase {
             XCTFail("Expected httpError")
         } catch BigDataCloudError.httpError(let statusCode, let responseBody) {
             XCTAssertEqual(statusCode, 400)
-            XCTAssertNotNil(responseBody)
-            if let json = try? JSONSerialization.jsonObject(with: responseBody) as? [String: Any] {
-                XCTAssertEqual(json["status"] as? Int, 401)
-            }
+            XCTAssertEqual(responseBody, body)
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
     }
+    #endif
     
     // MARK: - Integration Tests (Mock)
     

@@ -16,7 +16,7 @@ actor APIClient {
         self.transport = transport
     }
     
-    internal convenience init(session: URLSession = .shared) {
+    internal init(session: URLSession = .shared) {
         #if canImport(FoundationNetworking)
         // Linux: use callback-based API
         self.init(transport: { request in
