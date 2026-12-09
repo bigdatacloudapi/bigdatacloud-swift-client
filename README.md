@@ -61,7 +61,7 @@ The `ReverseGeocodeResponse` includes:
 
 The library follows a two-tier location priority:
 
-1. **GPS location** — always requested first with maximumAge 0 (fresh fix). Best accuracy.
+1. **GPS location** — always requested first. Requests a fresh fix and rejects any fix older than 10 seconds. Best accuracy.
 2. **IP-based** — only when the user denies location access. Always clearly indicated via `lookupSource: .ipGeolocation`.
 
 Always show the user what lookup source is in use — never silently present IP-based results as GPS-based.
@@ -106,10 +106,10 @@ This library uses `api.bigdatacloud.net`, governed by BigDataCloud's Free Client
 
 - **Client-side only.** Requests must originate from the device whose location is being resolved.
 - **Real-time coordinates only.** Only the current, live location of the calling device is permitted. Pre-stored, cached, or externally-sourced coordinates are **not allowed**.
-- **Fresh fix required.** Coordinates are requested with maximumAge 0 (platform equivalent).
+- **Fresh fix required.** The library requests a fresh fix and rejects any fix older than 10 seconds.
 - **User consent required.** Coordinates must be obtained via platform geolocation APIs (GPS/WiFi) with the user's permission.
 
-Violations result in a **402 error and IP ban** (mapped to `BigDataCloudError.fairUseViolation`).
+Violations may result in a **temporary IP-level ban** (HTTP 402, mapped to `BigDataCloudError.fairUseViolation`). You can request a review via the contact page.
 
 If your use case doesn't fit — for example server-side use, batch geocoding, or you already have coordinates from another source — use the [server-side reverse geocoding API](https://www.bigdatacloud.com/docs/sdks) instead. It includes 50,000 free queries per month with an API key.
 

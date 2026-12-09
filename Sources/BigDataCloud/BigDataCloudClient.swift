@@ -41,7 +41,7 @@ public final class BigDataCloudClient {
 
     /// Resolves the user's current location to a readable place name.
     ///
-    /// Requests GPS location with maximumAge 0 (fresh fix). If the user denies location access,
+    /// Requests GPS location, requesting a fresh fix and rejecting any fix older than 10 seconds. If the user denies location access,
     /// falls back to IP-based geocoding — indicated by `lookupSource: .ipGeolocation`
     /// in the returned response.
     ///
@@ -90,9 +90,9 @@ public final class BigDataCloudClient {
     // - Client-side use ONLY. Requests must originate from the device whose location is being resolved.
     // - Real-time coordinates ONLY. Only the current, live location of the calling device is permitted.
     //   Pre-stored, cached, or externally-sourced coordinates are NOT allowed.
-    // - Request a fresh fix (maximumAge 0). Do not cache or persist coordinates.
+    // - Request a fresh fix and reject stale coordinates (older than 10 seconds).
     //
-    // Violations result in a 402 error and IP ban.
+    // Violations may result in a temporary IP-level ban (HTTP 402). You can request a review via the contact page.
     // If your use case doesn't fit (e.g. server-side use or you have coordinates from another source),
     // use the server-side reverse geocoding API instead — it includes 50,000 free queries/month:
     // https://www.bigdatacloud.com/docs/sdks

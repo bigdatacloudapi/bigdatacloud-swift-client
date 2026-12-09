@@ -6,7 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [1.0.1] - 2026-12-09 (Unreleased)
+## [1.0.1] - 2026-12-09
 
 ### Breaking
 - Removed `AccuracyLevel` enum — replaced with `LookupSource` from API
@@ -26,7 +26,7 @@ This project follows [Semantic Versioning](https://semver.org/).
   - Errors include response body for debugging
 - **Location manager**: 
   - Serialise concurrent location requests (no overlapping CLLocationManager calls)
-  - Request fresh fix with maximumAge 0 (platform equivalent)
+  - Request fresh fix and reject any fix older than 10 seconds
 - **Cross-platform**: 
   - CoreLocation code behind `#if canImport(CoreLocation)` for Linux compatibility
   - Import `FoundationNetworking` on Linux for URLSession support

@@ -11,12 +11,13 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     private var continuation: CheckedContinuation<CLLocation?, Never>?
     private var requestQueue: [CheckedContinuation<CLLocation?, Never>] = []
     private var isRequesting = false
-    private var currentRequestId = 0
+    private var activeRequestId: Int?
+    private var nextRequestId = 0
     private var timeoutTask: Task<Void, Never>?
     
     /// Maximum age for a location fix (10 seconds).
     private static let maxLocationAge: TimeInterval = 10.0
-    /// Timeout for location requests (30 seconds).
+    /// Timeout for location requests (30 seconds, starts after authorization).
     private static let requestTimeout: TimeInterval = 30.0
 
     override init() {
@@ -25,7 +26,7 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
         manager.desiredAccuracy = kCLLocationAccuracyBest
     }
     
-    /// Requests the user's location with maximumAge 0 (fresh fix).
+    /// Requests the user's location, requesting a fresh fix and rejecting any older than 10 seconds.
     /// Returns nil if the user denies all location access or if the fix is too old.
     /// Serialises concurrent requests — no overlapping CLLocationManager requests.
     func requestLocation() async -> CLLocation? {
@@ -39,32 +40,39 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
         guard !isRequesting, !requestQueue.isEmpty else { return }
         
         isRequesting = true
-        currentRequestId += 1
-        let requestId = currentRequestId
+        nextRequestId += 1
+        activeRequestId = nextRequestId
         continuation = requestQueue.removeFirst()
-        
-        // Start timeout
-        timeoutTask?.cancel()
-        timeoutTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(Self.requestTimeout * 1_000_000_000))
-            guard let self = self, self.currentRequestId == requestId, self.isRequesting else { return }
-            self.resumeCurrent(with: nil, requestId: requestId)
-        }
 
         switch manager.authorizationStatus {
         case .notDetermined:
+            // Don't start timeout yet - wait for authorization response
             manager.requestWhenInUseAuthorization()
         case .authorizedWhenInUse, .authorizedAlways:
-            manager.requestLocation()
+            startLocationRequestWithTimeout()
         case .denied, .restricted:
-            resumeCurrent(with: nil, requestId: requestId)
+            resumeCurrent(with: nil)
         @unknown default:
-            resumeCurrent(with: nil, requestId: requestId)
+            resumeCurrent(with: nil)
         }
     }
     
-    private func resumeCurrent(with location: CLLocation?, requestId: Int) {
-        guard requestId == currentRequestId, isRequesting else { return }
+    private func startLocationRequestWithTimeout() {
+        guard let requestId = activeRequestId else { return }
+        
+        // Start timeout only after authorization is determined
+        timeoutTask?.cancel()
+        timeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(Self.requestTimeout * 1_000_000_000))
+            guard let self = self, self.activeRequestId == requestId, self.isRequesting else { return }
+            self.resumeCurrent(with: nil)
+        }
+        
+        manager.requestLocation()
+    }
+    
+    private func resumeCurrent(with location: CLLocation?) {
+        guard isRequesting else { return }
         
         // Validate location age
         let validLocation: CLLocation?
@@ -80,6 +88,7 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
         continuation?.resume(returning: validLocation)
         continuation = nil
         isRequesting = false
+        activeRequestId = nil
         processNextRequest()
     }
 
@@ -87,15 +96,17 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         Task { @MainActor [weak self] in
-            guard let self = self else { return }
-            self.resumeCurrent(with: locations.last, requestId: self.currentRequestId)
+            guard let self = self, self.isRequesting else { return }
+            // Check if we still have an active request (not superseded or timed out)
+            self.resumeCurrent(with: locations.last)
         }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor [weak self] in
-            guard let self = self else { return }
-            self.resumeCurrent(with: nil, requestId: self.currentRequestId)
+            guard let self = self, self.isRequesting else { return }
+            // Check if we still have an active request (not superseded or timed out)
+            self.resumeCurrent(with: nil)
         }
     }
 
@@ -104,9 +115,9 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
             guard let self = self, self.isRequesting else { return }
             switch manager.authorizationStatus {
             case .authorizedWhenInUse, .authorizedAlways:
-                manager.requestLocation()
+                self.startLocationRequestWithTimeout()
             case .denied, .restricted:
-                self.resumeCurrent(with: nil, requestId: self.currentRequestId)
+                self.resumeCurrent(with: nil)
             default:
                 break
             }

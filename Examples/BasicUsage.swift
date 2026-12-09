@@ -85,7 +85,7 @@ struct LocationView: View {
 //
 // They resolve the current device's real-time GPS location only.
 // Pre-stored, cached or externally-sourced coordinates are NOT allowed and
-// will result in a 402 error and IP ban.
+// may result in a temporary IP-level ban (HTTP 402). You can request a review.
 //
 // For server-side use, batch geocoding, or coordinates you already have,
 // use the server-side API — it includes 50,000 free queries/month with an API key:

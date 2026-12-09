@@ -205,12 +205,61 @@ final class BigDataCloudTests: XCTestCase {
     
     // MARK: - Error Mapping Tests
     
-    #if !os(Linux)
-    func testAPIClient402ErrorMapping() async throws {
-        let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [MockURLProtocol402.self]
-        let session = URLSession(configuration: config)
-        let client = APIClient(session: session)
+    func testAPIClientStatusMapping402() throws {
+        let data = Data()
+        
+        do {
+            try APIClient.mapStatus(statusCode: 402, data: data)
+            XCTFail("Expected fairUseViolation error")
+        } catch BigDataCloudError.fairUseViolation {
+            // Expected
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+    
+    func testAPIClientStatusMapping400() throws {
+        let body = """
+        {"status":401,"description":"invalid coordinates..."}
+        """.data(using: .utf8)!
+        
+        do {
+            try APIClient.mapStatus(statusCode: 400, data: body)
+            XCTFail("Expected httpError")
+        } catch BigDataCloudError.httpError(let statusCode, let responseBody) {
+            XCTAssertEqual(statusCode, 400)
+            XCTAssertNotNil(responseBody)
+            if let json = try? JSONSerialization.jsonObject(with: responseBody) as? [String: Any] {
+                XCTAssertEqual(json["status"] as? Int, 401)
+            }
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+    
+    func testAPIClientStatusMapping200() throws {
+        let data = Data()
+        
+        do {
+            try APIClient.mapStatus(statusCode: 200, data: data)
+            // Expected - should not throw
+        } catch {
+            XCTFail("Unexpected error for 200 status: \(error)")
+        }
+    }
+    
+    func testAPIClientIntegrationWith402() async throws {
+        let transport: APIClient.Transport = { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 402,
+                httpVersion: "HTTP/1.1",
+                headerFields: nil
+            )!
+            return (Data(), response)
+        }
+        
+        let client = APIClient(transport: transport)
         
         do {
             let _: ReverseGeocodeResponse = try await client.reverseGeocode(
@@ -226,11 +275,22 @@ final class BigDataCloudTests: XCTestCase {
         }
     }
     
-    func testAPIClient400ErrorMapping() async throws {
-        let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [MockURLProtocol400.self]
-        let session = URLSession(configuration: config)
-        let client = APIClient(session: session)
+    func testAPIClientIntegrationWith400() async throws {
+        let body = """
+        {"status":401,"description":"invalid coordinates..."}
+        """.data(using: .utf8)!
+        
+        let transport: APIClient.Transport = { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 400,
+                httpVersion: "HTTP/1.1",
+                headerFields: nil
+            )!
+            return (body, response)
+        }
+        
+        let client = APIClient(transport: transport)
         
         do {
             let _: ReverseGeocodeResponse = try await client.reverseGeocode(
@@ -239,17 +299,16 @@ final class BigDataCloudTests: XCTestCase {
                 localityLanguage: "en"
             )
             XCTFail("Expected httpError")
-        } catch BigDataCloudError.httpError(let statusCode, let body) {
+        } catch BigDataCloudError.httpError(let statusCode, let responseBody) {
             XCTAssertEqual(statusCode, 400)
-            XCTAssertNotNil(body)
-            if let body = body, let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
+            XCTAssertNotNil(responseBody)
+            if let json = try? JSONSerialization.jsonObject(with: responseBody) as? [String: Any] {
                 XCTAssertEqual(json["status"] as? Int, 401)
             }
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
     }
-    #endif
     
     // MARK: - Integration Tests (Mock)
     
@@ -279,58 +338,3 @@ final class BigDataCloudTests: XCTestCase {
         XCTAssertEqual(result.response.lookupSource, .coordinates)
     }
 }
-
-// MARK: - Mock URLProtocols
-
-#if !os(Linux)
-class MockURLProtocol402: URLProtocol {
-    override class func canInit(with request: URLRequest) -> Bool {
-        return true
-    }
-    
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
-        return request
-    }
-    
-    override func startLoading() {
-        let response = HTTPURLResponse(
-            url: request.url!,
-            statusCode: 402,
-            httpVersion: "HTTP/1.1",
-            headerFields: nil
-        )!
-        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data())
-        client?.urlProtocolDidFinishLoading(self)
-    }
-    
-    override func stopLoading() {}
-}
-
-class MockURLProtocol400: URLProtocol {
-    override class func canInit(with request: URLRequest) -> Bool {
-        return true
-    }
-    
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
-        return request
-    }
-    
-    override func startLoading() {
-        let response = HTTPURLResponse(
-            url: request.url!,
-            statusCode: 400,
-            httpVersion: "HTTP/1.1",
-            headerFields: nil
-        )!
-        let body = """
-        {"status":401,"description":"invalid coordinates..."}
-        """.data(using: .utf8)!
-        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: body)
-        client?.urlProtocolDidFinishLoading(self)
-    }
-    
-    override func stopLoading() {}
-}
-#endif
