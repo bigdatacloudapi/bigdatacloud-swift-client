@@ -100,22 +100,17 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     }
 
     // MARK: - CLLocationManagerDelegate
-    
-    // Note: Delegate callbacks check only isRequesting (not activeRequestId) because
-    // CoreLocation cannot tag callbacks. We rely on stopUpdatingLocation() in
-    // resumeCurrent to cancel the request and prevent late callbacks from reaching
-    // the next queued request. The activeRequestId guard only covers the timeout task.
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        Task { @MainActor [weak self] in
-            guard let self = self, self.isRequesting else { return }
+        MainActor.assumeIsolated {
+            guard self.isRequesting else { return }
             self.resumeCurrent(with: locations.last)
         }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        Task { @MainActor [weak self] in
-            guard let self = self, self.isRequesting else { return }
+        MainActor.assumeIsolated {
+            guard self.isRequesting else { return }
             self.resumeCurrent(with: nil)
         }
     }
