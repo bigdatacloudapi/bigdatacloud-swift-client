@@ -106,12 +106,18 @@ This library uses `api.bigdatacloud.net`, governed by BigDataCloud's Free Client
 
 - **Client-side only.** Requests must originate from the device whose location is being resolved.
 - **Real-time coordinates only.** Only the current, live location of the calling device is permitted. Pre-stored, cached, or externally-sourced coordinates are **not allowed**.
-- **Fresh fix required.** Coordinates are requested with maximumAge 0 (platform equivalent). The library does not cache or persist coordinates.
+- **Fresh fix required.** Coordinates are requested with maximumAge 0 (platform equivalent).
 - **User consent required.** Coordinates must be obtained via platform geolocation APIs (GPS/WiFi) with the user's permission.
 
 Violations result in a **402 error and IP ban** (mapped to `BigDataCloudError.fairUseViolation`).
 
 If your use case doesn't fit — for example server-side use, batch geocoding, or you already have coordinates from another source — use the [server-side reverse geocoding API](https://www.bigdatacloud.com/docs/sdks) instead. It includes 50,000 free queries per month with an API key.
+
+## Privacy
+
+Requests to this free endpoint carry no API key, so BigDataCloud cannot link them to any app, website or person. BigDataCloud does not log requests in full; it keeps only limited samples of request data for service monitoring and abuse prevention. See the [BigDataCloud Privacy and Cookie Policy](https://www.bigdatacloud.com/privacy-and-cookie-policy).
+
+The library itself does not cache or persist coordinates on the device.
 
 ## Example: SwiftUI Integration
 
