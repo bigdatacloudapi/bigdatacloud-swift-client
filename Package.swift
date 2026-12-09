@@ -18,7 +18,7 @@ let package = Package(
             path: "Sources/BigDataCloud"
         ),
         .testTarget(
-            name: "BigDataCloudClientTests",
+            name: "BigDataCloudTests",
             dependencies: ["BigDataCloudClient"],
             path: "Tests/BigDataCloudTests"
         ),

@@ -1,0 +1,11 @@
+version: 1
+builder:
+  configs:
+    - documentation_targets: [BigDataCloudClient]
+      platform: ios
+    - documentation_targets: [BigDataCloudClient]
+      platform: macos
+    - documentation_targets: [BigDataCloudClient]
+      platform: tvos
+    - documentation_targets: [BigDataCloudClient]
+      platform: watchos

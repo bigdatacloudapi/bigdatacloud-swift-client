@@ -1,7 +1,7 @@
 import BigDataCloudClient
 import SwiftUI
 
-// MARK: - Example 1: Simple SwiftUI view
+// MARK: - Example: SwiftUI Integration with Lookup Source Badge
 
 struct LocationView: View {
     @State private var result: GeocodeResult?
@@ -21,8 +21,20 @@ struct LocationView: View {
                     Text(result.response.countryName)
                         .foregroundStyle(.secondary)
 
-                    // Always show accuracy level — never silently use IP-based
-                    accuracyBadge(for: result.accuracy)
+                    if let locality = result.response.locality, !locality.isEmpty {
+                        Text(locality)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    
+                    if let postcode = result.response.postcode {
+                        Text("Postcode: \(postcode)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    // Always show lookup source — never silently use IP-based
+                    lookupSourceBadge(for: result.response.lookupSource)
                 }
             } else if let error {
                 Text(error).foregroundStyle(.red)
@@ -37,21 +49,17 @@ struct LocationView: View {
     }
 
     @ViewBuilder
-    private func accuracyBadge(for accuracy: AccuracyLevel) -> some View {
-        switch accuracy {
-        case .fine:
+    private func lookupSourceBadge(for source: LookupSource) -> some View {
+        switch source {
+        case .coordinates:
             Label("GPS location", systemImage: "location.fill")
                 .font(.caption)
                 .foregroundStyle(.green)
-        case .coarse:
-            Label("Approximate location", systemImage: "location")
-                .font(.caption)
-                .foregroundStyle(.orange)
-        case .ipBased:
+        case .ipGeolocation:
             // Always inform the user when falling back to IP
             Label("IP-based location — enable location for better accuracy", systemImage: "location.slash")
                 .font(.caption)
-                .foregroundStyle(.red)
+                .foregroundStyle(.orange)
         }
     }
 
@@ -61,34 +69,12 @@ struct LocationView: View {
         error = nil
         do {
             result = try await client.reverseGeocode()
+        } catch BigDataCloudError.fairUseViolation {
+            self.error = "Fair use violation (HTTP 402). Your IP may be temporarily banned."
         } catch {
             self.error = error.localizedDescription
         }
         loading = false
-    }
-}
-
-// MARK: - Example 2: Roaming detection
-
-struct RoamingView: View {
-    @State private var roaming: RoamingResponse?
-    private let client = BigDataCloudClient()
-
-    var body: some View {
-        VStack {
-            if let roaming {
-                if roaming.isRoaming == true {
-                    Text("You are roaming in \(roaming.roamingCountryName ?? "unknown")")
-                } else {
-                    Text("Not roaming — home network detected")
-                }
-            }
-            Button("Check Roaming") {
-                Task {
-                    roaming = try? await client.amIRoaming()
-                }
-            }
-        }
     }
 }
 
@@ -97,10 +83,10 @@ struct RoamingView: View {
 // This API is governed by BigDataCloud's Fair Use Policy:
 // https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api
 //
-// Only real-time coordinates from the calling device are permitted.
+// They resolve the current device's real-time GPS location only.
 // Pre-stored, cached or externally-sourced coordinates are NOT allowed and
 // will result in a 402 error and IP ban.
 //
-// Need to geocode coordinates you already have? Use the server-side API —
-// it includes 50,000 free queries/month with an API key:
+// For server-side use, batch geocoding, or coordinates you already have,
+// use the server-side API — it includes 50,000 free queries/month with an API key:
 // https://www.bigdatacloud.com/docs/sdks

@@ -17,20 +17,14 @@ actor APIClient {
         localityLanguage: String
     ) async throws -> ReverseGeocodeResponse {
         var components = URLComponents(string: Self.baseURL + "reverse-geocode-client")!
-        var items: [URLQueryItem] = [
-            URLQueryItem(name: "localityLanguage", value: localityLanguage),
-        ]
+        var items: [URLQueryItem] = []
         if let lat = latitude, let lng = longitude {
             items.append(URLQueryItem(name: "latitude", value: String(lat)))
             items.append(URLQueryItem(name: "longitude", value: String(lng)))
         }
+        items.append(URLQueryItem(name: "localityLanguage", value: localityLanguage))
         components.queryItems = items
         return try await fetch(url: components.url!)
-    }
-
-    func amIRoaming() async throws -> RoamingResponse {
-        let url = URL(string: Self.baseURL + "am-i-roaming")!
-        return try await fetch(url: url)
     }
 
     private func fetch<T: Decodable>(url: URL) async throws -> T {
@@ -39,9 +33,15 @@ actor APIClient {
         guard let http = response as? HTTPURLResponse else {
             throw BigDataCloudError.networkError(underlying: URLError(.badServerResponse))
         }
-        guard (200..<300).contains(http.statusCode) else {
-            throw BigDataCloudError.httpError(statusCode: http.statusCode)
+        
+        if http.statusCode == 402 {
+            throw BigDataCloudError.fairUseViolation
         }
+        
+        guard (200..<300).contains(http.statusCode) else {
+            throw BigDataCloudError.httpError(statusCode: http.statusCode, body: data)
+        }
+        
         do {
             return try JSONDecoder().decode(T.self, from: data)
         } catch {
