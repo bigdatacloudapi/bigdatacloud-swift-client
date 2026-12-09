@@ -203,6 +203,52 @@ final class BigDataCloudTests: XCTestCase {
         XCTAssertEqual(ipResult.lookupSource, .ipGeolocation)
     }
     
+    // MARK: - Error Mapping Tests
+    
+    func testAPIClient402ErrorMapping() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURLProtocol402.self]
+        let session = URLSession(configuration: config)
+        let client = APIClient(session: session)
+        
+        do {
+            let _: ReverseGeocodeResponse = try await client.reverseGeocode(
+                latitude: -34.9285,
+                longitude: 138.6007,
+                localityLanguage: "en"
+            )
+            XCTFail("Expected fairUseViolation error")
+        } catch BigDataCloudError.fairUseViolation {
+            // Expected
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+    
+    func testAPIClient400ErrorMapping() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURLProtocol400.self]
+        let session = URLSession(configuration: config)
+        let client = APIClient(session: session)
+        
+        do {
+            let _: ReverseGeocodeResponse = try await client.reverseGeocode(
+                latitude: 999.0,
+                longitude: 999.0,
+                localityLanguage: "en"
+            )
+            XCTFail("Expected httpError")
+        } catch BigDataCloudError.httpError(let statusCode, let body) {
+            XCTAssertEqual(statusCode, 400)
+            XCTAssertNotNil(body)
+            if let body = body, let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
+                XCTAssertEqual(json["status"] as? Int, 401)
+            }
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+    
     // MARK: - Integration Tests (Mock)
     
     func testGeocodeResultWrapping() {
@@ -230,4 +276,57 @@ final class BigDataCloudTests: XCTestCase {
         XCTAssertEqual(result.response.city, "Adelaide")
         XCTAssertEqual(result.response.lookupSource, .coordinates)
     }
+}
+
+// MARK: - Mock URLProtocols
+
+class MockURLProtocol402: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool {
+        return true
+    }
+    
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        return request
+    }
+    
+    override func startLoading() {
+        let response = HTTPURLResponse(
+            url: request.url!,
+            statusCode: 402,
+            httpVersion: "HTTP/1.1",
+            headerFields: nil
+        )!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data())
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    
+    override func stopLoading() {}
+}
+
+class MockURLProtocol400: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool {
+        return true
+    }
+    
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        return request
+    }
+    
+    override func startLoading() {
+        let response = HTTPURLResponse(
+            url: request.url!,
+            statusCode: 400,
+            httpVersion: "HTTP/1.1",
+            headerFields: nil
+        )!
+        let body = """
+        {"status":401,"description":"invalid coordinates..."}
+        """.data(using: .utf8)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    
+    override func stopLoading() {}
 }

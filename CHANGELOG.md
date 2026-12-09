@@ -6,7 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [1.0.1] - Unreleased
+## [1.0.1] - 2026-12-09 (Unreleased)
+
+### Breaking
+- Removed `AccuracyLevel` enum — replaced with `LookupSource` from API
+- Removed all roaming functionality (`amIRoaming()`, `RoamingResponse`)
+- v1.0.0 models could not decode live responses; this release fixes the contract
 
 ### Fixed
 - **API contract alignment**: Models now match the actual API response:
@@ -20,7 +25,7 @@ This project follows [Semantic Versioning](https://semver.org/).
   - HTTP 402 now maps to `BigDataCloudError.fairUseViolation` with clear message
   - Errors include response body for debugging
 - **Location manager**: 
-  - Serialize concurrent location requests (no overlapping CLLocationManager calls)
+  - Serialise concurrent location requests (no overlapping CLLocationManager calls)
   - Request fresh fix with maximumAge 0 (platform equivalent)
 - **Cross-platform**: 
   - CoreLocation code behind `#if canImport(CoreLocation)` for Linux compatibility

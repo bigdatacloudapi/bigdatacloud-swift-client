@@ -38,3 +38,12 @@ jobs:
       
       - name: Test on macOS
         run: swift test
+      
+      - name: Build for iOS
+        run: xcodebuild -scheme BigDataCloudClient -destination 'generic/platform=iOS' build
+      
+      - name: Build for tvOS
+        run: xcodebuild -scheme BigDataCloudClient -destination 'generic/platform=tvOS' build
+      
+      - name: Build for watchOS
+        run: xcodebuild -scheme BigDataCloudClient -destination 'generic/platform=watchOS' build

@@ -10,7 +10,7 @@ actor APIClient {
     private static let baseURL = "https://api.bigdatacloud.net/data/"
     private let session: URLSession
 
-    init(session: URLSession = .shared) {
+    internal init(session: URLSession = .shared) {
         self.session = session
     }
 

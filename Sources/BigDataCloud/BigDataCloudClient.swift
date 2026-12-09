@@ -8,7 +8,7 @@ import CoreLocation
 /// No API key required. Uses `api.bigdatacloud.net`.
 ///
 /// They resolve the current device's real-time GPS location only.
-/// See the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis).
+/// See the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
 ///
 /// ## Usage
 /// ```swift

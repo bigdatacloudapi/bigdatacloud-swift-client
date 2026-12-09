@@ -86,7 +86,7 @@ do {
     print(result.response.city)
 } catch BigDataCloudError.fairUseViolation {
     // HTTP 402 — your IP may be temporarily banned
-    print("Fair use violation. See https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis")
+    print("Fair use violation. See https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api")
 } catch BigDataCloudError.httpError(let statusCode, _) {
     print("API error: HTTP \(statusCode)")
 } catch BigDataCloudError.networkError(let error) {
@@ -117,7 +117,7 @@ If your use case doesn't fit — for example server-side use, batch geocoding, o
 
 Requests to this free endpoint carry no API key, so BigDataCloud cannot link them to any app, website or person. BigDataCloud does not log requests in full; it keeps only limited samples of request data for service monitoring and abuse prevention. See the [BigDataCloud Privacy and Cookie Policy](https://www.bigdatacloud.com/privacy-and-cookie-policy).
 
-The library itself does not cache or persist coordinates on the device.
+The library itself does not store or log coordinates on the device.
 
 ## Example: SwiftUI Integration
 
