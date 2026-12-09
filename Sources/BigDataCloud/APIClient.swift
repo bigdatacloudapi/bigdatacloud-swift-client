@@ -35,7 +35,7 @@ actor APIClient {
         
         #if canImport(FoundationNetworking)
         // Linux: use callback-based API
-        let (data, response) = try await withCheckedThrowingContinuation { continuation in
+        let (data, response): (Data, URLResponse) = try await withCheckedThrowingContinuation { continuation in
             let task = session.dataTask(with: request) { data, response, error in
                 if let error = error {
                     continuation.resume(throwing: error)
