@@ -32,7 +32,28 @@ actor APIClient {
 
     private func fetch<T: Decodable>(url: URL) async throws -> T {
         let request = URLRequest(url: url, timeoutInterval: 30)
+        
+        #if canImport(FoundationNetworking)
+        // Linux: use callback-based API
+        let (data, response) = try await withCheckedThrowingContinuation { continuation in
+            let task = session.dataTask(with: request) { data, response, error in
+                if let error = error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                guard let data = data, let response = response else {
+                    continuation.resume(throwing: URLError(.badServerResponse))
+                    return
+                }
+                continuation.resume(returning: (data, response))
+            }
+            task.resume()
+        }
+        #else
+        // macOS/iOS: use async/await API
         let (data, response) = try await session.data(for: request)
+        #endif
+        
         guard let http = response as? HTTPURLResponse else {
             throw BigDataCloudError.networkError(underlying: URLError(.badServerResponse))
         }
