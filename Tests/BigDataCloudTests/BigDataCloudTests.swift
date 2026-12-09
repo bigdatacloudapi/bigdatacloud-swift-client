@@ -245,6 +245,9 @@ final class BigDataCloudTests: XCTestCase {
         }
     }
     
+    // Integration tests require HTTPURLResponse, which is not available on Linux.
+    // The core status mapping logic is tested above on all platforms.
+    #if !os(Linux)
     func testAPIClientIntegrationWith402() async throws {
         let transport: APIClient.Transport = { request in
             let response = HTTPURLResponse(
@@ -303,6 +306,7 @@ final class BigDataCloudTests: XCTestCase {
             XCTFail("Unexpected error: \(error)")
         }
     }
+    #endif
     
     // MARK: - Integration Tests (Mock)
     
